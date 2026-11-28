@@ -1,4 +1,4 @@
-FROM php:8.3-fpm-alpine
+FROM php:8.4-fpm-alpine
 
 # Override default php-fpm www.conf
 ADD ./www.conf /usr/local/etc/php-fpm.d/www.conf
@@ -27,7 +27,8 @@ RUN apk add --no-cache --virtual .build-deps \
 # This tells Xdebug to enable debugging and connect back to the host machine.
 RUN echo "xdebug.mode=debug" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
     && echo "xdebug.start_with_request=yes" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
-    && echo "xdebug.client_host=host.docker.internal" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
+    && echo "xdebug.client_host=host.docker.internal" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
+    && echo "xdebug.log_level=0" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
 
-# Create /varr/www/html directory
+# Create /var/www/html directory
 RUN mkdir -p /var/www/html && chown www-data:www-data /var/www/html
