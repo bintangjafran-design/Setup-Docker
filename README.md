@@ -7,7 +7,7 @@ Setup ini dipakai untuk menjalankan project **Laravel** tanpa perlu install PHP,
 | Service | Container | Fungsi | Port |
 |---|---|---|---|
 | Nginx | `nginx` | Web server | `80` |
-| PHP-FPM 8.3 | `fpm` | Menjalankan PHP / Laravel (+ Xdebug) | `9000` |
+| PHP-FPM 8.4 | `fpm` | Menjalankan PHP / Laravel (+ Xdebug) | `9000` |
 | PostgreSQL 14 **atau** MySQL 8.0 | `postgres` / `mysql` | Database (pilih salah satu) | `5432` / `3306` |
 | Redis | `redis` | Cache / session / queue | `6379` |
 | Composer 2 | `composer` | Tool untuk install package PHP (jalan sekali pakai) | - |
@@ -198,14 +198,30 @@ Tambahkan `--seed` kalau project punya seeder:
 docker compose exec php_fpm php app/artisan migrate --seed
 ```
 
-### 5.5 Install dan build frontend (jika project pakai Vite / npm)
+### 5.5 Atur izin folder `storage` dan `bootstrap/cache`
+
+Laravel perlu menulis log, cache, dan session ke dua folder ini. Jalankan tiga perintah berikut supaya izinnya benar dan cache lama dibersihkan:
+
+```bash
+docker compose exec -u root php_fpm chown -R www-data:www-data /var/www/html/app/storage /var/www/html/app/bootstrap/cache
+docker compose exec -u root php_fpm chmod -R 775 /var/www/html/app/storage /var/www/html/app/bootstrap/cache
+docker compose exec php_fpm php /var/www/html/app/artisan optimize:clear
+```
+
+- `chown` menjadikan user `www-data` (user yang menjalankan PHP-FPM) pemilik kedua folder.
+- `chmod -R 775` memberi izin tulis ke pemilik dan grup.
+- `optimize:clear` membersihkan cache konfigurasi, route, dan view.
+
+Langkah ini paling sering dibutuhkan di Linux dan WSL. Kalau nanti muncul error *permission denied* ke `storage/logs/laravel.log`, jalankan lagi tiga perintah ini.
+
+### 5.6 Install dan build frontend (jika project pakai Vite / npm)
 
 ```bash
 docker compose run --rm -w /var/www/html/app npm install
 docker compose run --rm -w /var/www/html/app npm run build
 ```
 
-### 5.6 Buka di browser
+### 5.7 Buka di browser
 
 👉 **http://localhost**
 
@@ -293,13 +309,15 @@ Lokasi project salah. Pastikan file `artisan` ada di `www/app/artisan`, dan fold
 Project memakai Redis tapi belum pakai predis. Ikuti langkah Redis di bagian 5.2.
 
 **`The stream or file "storage/logs/laravel.log" could not be opened` / permission denied (Linux / WSL)**
-Beri izin tulis ke folder storage:
+Atur ulang pemilik dan izin folder storage dan cache (sama dengan langkah 5.5):
 ```bash
-docker compose exec php_fpm chmod -R 777 app/storage app/bootstrap/cache
+docker compose exec -u root php_fpm chown -R www-data:www-data /var/www/html/app/storage /var/www/html/app/bootstrap/cache
+docker compose exec -u root php_fpm chmod -R 775 /var/www/html/app/storage /var/www/html/app/bootstrap/cache
+docker compose exec php_fpm php /var/www/html/app/artisan optimize:clear
 ```
 
 **`Vite manifest not found`**
-Frontend belum di-build. Jalankan langkah 5.5.
+Frontend belum di-build. Jalankan langkah 5.6.
 
 **Perubahan di `Dockerfile` / `php.ini` tidak berpengaruh**
 Build ulang image: `docker compose up -d --build`.
